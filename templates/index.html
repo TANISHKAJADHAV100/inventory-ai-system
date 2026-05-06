@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Inventory AI Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #f7f1e3;
+        }
+
+        .header {
+            background: #c9a66b;
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 70% 30%;
+            height: 90vh;
+        }
+
+        .left {
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .right {
+            padding: 15px;
+            background: #fffdf7;
+            border-left: 2px solid #eee;
+        }
+
+        .searchbox {
+            display: flex;
+            margin-bottom: 15px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-left: 8px;
+            padding: 10px 15px;
+            background: #c9a66b;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .card {
+            background: white;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 5px;
+            color: white;
+            font-size: 12px;
+        }
+
+        .UNDERSTOCK { background: #e74c3c; }
+        .OVERSTOCK { background: #f39c12; }
+        .NORMAL { background: #2ecc71; }
+
+        h3 {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    📦 Inventory AI System
+</div>
+
+<div class="container">
+
+    <!-- LEFT 70% -->
+    <div class="left">
+
+        <h3>🔴 Understock</h3>
+        <div id="understock"></div>
+
+        <h3>🟢 Normal</h3>
+        <div id="normal"></div>
+
+        <h3>🟠 Overstock</h3>
+        <div id="overstock"></div>
+
+    </div>
+
+    <!-- RIGHT 30% -->
+    <div class="right">
+
+        <h3>🔍 Search Product</h3>
+
+        <div class="searchbox">
+            <input id="search" placeholder="Enter item_1 to item_60">
+            <button onclick="searchProduct()">Search</button>
+        </div>
+
+        <div id="searchResult">
+            Search a product to view details
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* ---------------- LOAD DASHBOARD ---------------- */
+function loadDashboard() {
+
+    fetch("/high_demand")
+    .then(res => res.json())
+    .then(data => {
+
+        document.getElementById("understock").innerHTML =
+            renderList(data.understock);
+
+        document.getElementById("normal").innerHTML =
+            renderList(data.normal);
+
+        document.getElementById("overstock").innerHTML =
+            renderList(data.overstock);
+    });
+}
+
+
+/* ---------------- RENDER LIST ---------------- */
+function renderList(list) {
+
+    if (!list || list.length === 0) {
+        return "<p>No data</p>";
+    }
+
+    let html = "";
+    list.forEach(d => {
+        html += card(d);
+    });
+
+    return html;
+}
+
+
+/* ---------------- CARD UI ---------------- */
+function card(d) {
+
+    return `
+        <div class="card">
+
+            <b>${d.item}</b><br><br>
+
+            Prediction: ${d.prediction}<br>
+
+            Status:
+            <span class="badge ${d.status}">${d.status}</span><br>
+
+            Risk: ${d.risk}<br>
+
+            Remaining: ${d.remaining}<br>
+
+            Recommendation: ${d.recommendation}
+
+        </div>
+    `;
+}
+
+
+/* ---------------- SEARCH PRODUCT ---------------- */
+function searchProduct() {
+
+    let item = document.getElementById("search").value.trim();
+
+    if (!item) return;
+
+    if (!item.startsWith("item_")) {
+        item = "item_" + item;
+    }
+
+    fetch("/search?item=" + item)
+    .then(res => res.json())
+    .then(data => {
+
+        if (!data || data.length === 0) {
+            document.getElementById("searchResult").innerHTML =
+                "<b style='color:red'>Product not found</b>";
+            return;
+        }
+
+        let d = data[0];
+
+        document.getElementById("searchResult").innerHTML = card({
+            item: d[0],
+            prediction: d[1],
+            status: d[2],
+            risk: d[3],
+            remaining: d[4],
+            recommendation: d[5]
+        });
+    });
+}
+
+
+/* ---------------- INIT ---------------- */
+loadDashboard();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,51 @@
+import sqlite3
+import random
+
+conn = sqlite3.connect("inventory.db")
+c = conn.cursor()
+
+# ---------------- SAFELY RESET TABLES ----------------
+c.execute("DROP TABLE IF EXISTS products")
+c.execute("DROP TABLE IF EXISTS logs")
+
+# ---------------- PRODUCTS TABLE ----------------
+c.execute("""
+CREATE TABLE products (
+    item TEXT PRIMARY KEY,
+    base_price REAL,
+    initial_stock REAL,
+    expiry_days INTEGER
+)
+""")
+
+# ---------------- LOGS TABLE (MATCHES app.py EXACTLY) ----------------
+c.execute("""
+CREATE TABLE logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item TEXT,
+    prediction REAL,
+    status TEXT,
+    risk TEXT,
+    remaining REAL,
+    recommendation TEXT
+)
+""")
+
+# ---------------- GENERATE 60 PRODUCTS ----------------
+for i in range(1, 61):
+
+    item = f"item_{i}"
+
+    base_price = round(random.uniform(5, 60), 2)
+    stock = random.randint(50, 200)
+    expiry = random.randint(5, 90)
+
+    c.execute("""
+        INSERT INTO products (item, base_price, initial_stock, expiry_days)
+        VALUES (?, ?, ?, ?)
+    """, (item, base_price, stock, expiry))
+
+conn.commit()
+conn.close()
+
+print("✅ CLEAN DB READY: 60 PRODUCTS + LOG SYSTEM ENABLED")
